@@ -1,0 +1,9 @@
+# Trackmania Players to Track
+# Add players using their Nadeo account IDs
+# You can find account IDs from trackmania.io player profiles
+
+players:
+  - account_id: "ffbe6f24-3880-482a-a469-cdbf08eb9372"
+    name: "Thibault"
+  - account_id: "d0fbaef3-fbce-440f-9c26-5a62694feb62"
+    name: "Pierre"

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Campaigns - Trackmania Stats{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Seasonal Campaigns</h2>
+
+    {% if campaigns %}
+    <div class="campaigns-grid">
+        {% for campaign in campaigns %}
+        <a href="/campaigns/{{ campaign.campaign_id }}" class="campaign-card">
+            <h3>{{ campaign.name }}</h3>
+            {% if campaign.start_timestamp %}
+            <p class="campaign-date">{{ campaign.start_timestamp.strftime('%B %Y') }}</p>
+            {% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>No Campaigns Yet</h3>
+        <p>Campaign data will be fetched on the next sync cycle.</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.campaigns-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.campaign-card {
+    background: var(--bg-secondary);
+    padding: 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid transparent;
+}
+
+.campaign-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(233, 69, 96, 0.2);
+}
+
+.campaign-card h3 {
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.campaign-date {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+</style>
+{% endblock %}

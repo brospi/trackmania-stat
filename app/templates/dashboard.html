@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Trackmania Stats{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Tracked Players</h2>
+
+    {% if players %}
+    <table>
+        <thead>
+            <tr>
+                <th>Player</th>
+                <th>Trophy Points</th>
+                <th>World Rank</th>
+                <th>Last Updated</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for data in players %}
+            <tr>
+                <td>
+                    <a href="/player/{{ data.player.account_id }}" class="player-link">
+                        {{ data.player.display_name or data.player.account_id[:8] }}
+                    </a>
+                </td>
+                <td class="trophy-count">{{ "{:,}".format(data.trophy_count) }}</td>
+                <td class="rank">
+                    {% if data.trophy_rank %}
+                    #{{ "{:,}".format(data.trophy_rank) }}
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if data.last_updated %}
+                    {{ data.last_updated.strftime('%Y-%m-%d %H:%M') }} UTC
+                    {% else %}
+                    Never
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>No Players Tracked</h3>
+        <p>Add players to <code>players.yaml</code> and refresh the data.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

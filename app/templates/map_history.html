@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}{{ map.map_name if map else 'Map' }} History - Trackmania Stats{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="card">
+    <div class="empty-state">
+        <h3>{{ error }}</h3>
+        <p><a href="/campaigns" class="btn">Back to Campaigns</a></p>
+    </div>
+</div>
+{% else %}
+
+<div class="card">
+    <nav class="breadcrumb">
+        <a href="/campaigns">Campaigns</a> &raquo;
+        <a href="/campaigns/{{ campaign.campaign_id }}">{{ campaign.name }}</a> &raquo;
+        <span>{{ map.map_name }}</span>
+    </nav>
+    <h2>{{ map.map_name }}</h2>
+    <p style="color: var(--text-secondary);">
+        Position {{ map.position }} |
+        AT: {{ "%.3f"|format(map.author_time / 1000) }}s |
+        Gold: {{ "%.3f"|format(map.gold_time / 1000) }}s |
+        Silver: {{ "%.3f"|format(map.silver_time / 1000) }}s |
+        Bronze: {{ "%.3f"|format(map.bronze_time / 1000) }}s
+    </p>
+</div>
+
+{% if chart_data.datasets and chart_data.datasets[0].data %}
+<div class="card">
+    <h2>Time Progression</h2>
+    <div class="chart-container">
+        <canvas id="timeChart"></canvas>
+    </div>
+</div>
+{% endif %}
+
+{% if lead_changes %}
+<div class="card">
+    <h2>Lead Changes</h2>
+    <div class="lead-timeline">
+        {% for change in lead_changes %}
+        <div class="lead-event leader-{{ change.leader|lower }}">
+            <span class="event-date">{{ change.timestamp.strftime('%b %d, %Y %H:%M') }}</span>
+            <span class="event-leader">{{ change.leader }} takes the lead</span>
+            <span class="event-times">
+                {% if change.pierre_time %}P: {{ "%.3f"|format(change.pierre_time / 1000) }}s{% endif %}
+                {% if change.thibault_time %} | T: {{ "%.3f"|format(change.thibault_time / 1000) }}s{% endif %}
+            </span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% for player in players %}
+{% set history = player_history.get(player.id, []) %}
+{% if history %}
+<div class="card">
+    <h2>{{ player.display_name }}'s Records</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Rank</th>
+                <th>Medal</th>
+                <th>Improvement</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in history|reverse %}
+            <tr>
+                <td>{{ record.fetched_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td class="time-cell">{{ "%.3f"|format(record.time_ms / 1000) }}s</td>
+                <td class="rank">#{{ "{:,}".format(record.rank) if record.rank else '?' }}</td>
+                <td>
+                    <span class="medal medal-{{ record.medal }}">
+                        {% if record.medal == 4 %}AT{% elif record.medal == 3 %}G{% elif record.medal == 2 %}S{% elif record.medal == 1 %}B{% else %}-{% endif %}
+                    </span>
+                </td>
+                <td>
+                    {% set prev_idx = loop.index0 + 1 %}
+                    {% if prev_idx < history|length %}
+                        {% set prev = history[history|length - 1 - prev_idx] %}
+                        {% if record.time_ms < prev.time_ms %}
+                        <span class="improved">-{{ "%.3f"|format((prev.time_ms - record.time_ms) / 1000) }}s</span>
+                        {% elif record.time_ms == prev.time_ms %}
+                        <span class="no-change">-</span>
+                        {% endif %}
+                    {% else %}
+                    <span class="first-record">First</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endfor %}
+
+{% if not player_history %}
+<div class="card">
+    <div class="empty-state">
+        <h3>No Records Yet</h3>
+        <p>Records will appear after the next fetch cycle.</p>
+    </div>
+</div>
+{% endif %}
+
+{% endif %}
+
+<style>
+.breadcrumb {
+    margin-bottom: 15px;
+    color: var(--text-secondary);
+}
+
+.breadcrumb a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+.lead-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lead-event {
+    display: flex;
+    gap: 15px;
+    padding: 12px;
+    border-radius: 6px;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.2);
+    flex-wrap: wrap;
+}
+
+.lead-event.leader-pierre {
+    border-left: 4px solid #3b82f6;
+}
+
+.lead-event.leader-thibault {
+    border-left: 4px solid #ef4444;
+}
+
+.lead-event.leader-tie {
+    border-left: 4px solid #6b7280;
+}
+
+.event-date {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    min-width: 150px;
+}
+
+.event-leader {
+    font-weight: 600;
+    flex: 1;
+}
+
+.event-times {
+    font-family: monospace;
+    color: var(--text-secondary);
+}
+
+.time-cell {
+    font-family: monospace;
+    font-weight: 600;
+}
+
+.improved {
+    color: var(--success);
+    font-weight: 600;
+}
+
+.no-change {
+    color: var(--text-secondary);
+}
+
+.first-record {
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.medal {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.medal-4 { background: #4ade80; color: #000; }
+.medal-3 { background: #fbbf24; color: #000; }
+.medal-2 { background: #94a3b8; color: #000; }
+.medal-1 { background: #c2884e; color: #000; }
+.medal-0 { background: var(--bg-secondary); color: var(--text-secondary); }
+</style>
+{% endblock %}
+
+{% block scripts %}
+{% if chart_data and chart_data.datasets %}
+<script>
+const chartData = {{ chart_data | tojson }};
+
+const ctx = document.getElementById('timeChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        datasets: chartData.datasets.map(ds => ({
+            ...ds,
+            tension: 0.3,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            fill: false,
+        }))
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: {
+                type: 'time',
+                time: {
+                    unit: 'day',
+                    displayFormats: { day: 'MMM d' }
+                },
+                ticks: { color: '#a4a4a4' },
+                grid: { color: 'rgba(255,255,255,0.1)' }
+            },
+            y: {
+                title: { display: true, text: 'Time (seconds)', color: '#a4a4a4' },
+                ticks: { color: '#a4a4a4' },
+                grid: { color: 'rgba(255,255,255,0.1)' }
+            }
+        },
+        plugins: {
+            legend: {
+                labels: { color: '#e4e4e4' }
+            },
+            tooltip: {
+                callbacks: {
+                    label: (context) => `${context.dataset.label}: ${context.parsed.y.toFixed(3)}s`
+                }
+            }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}
